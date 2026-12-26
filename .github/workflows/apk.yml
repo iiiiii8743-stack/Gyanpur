@@ -27,14 +27,17 @@ jobs:
       - name: Prepare Web Files
         run: |
           mkdir -p www
-          cp *.html *.css *.js *.png *.jpg *.json www/ 2>/dev/null || true
+          cp *.html *.css *.js *.png *.jpg *.mp3 *.wav *.json www/ 2>/dev/null || true
 
       - name: Initialize Capacitor & Build APK
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
           npx cap init "GyanApp" "com.gyan.app" --web-dir www
           npx cap add android
+          mkdir -p assets
+          cp image_c547a546.jpg assets/icon-only.png 2>/dev/null || true
+          npx capacitor-assets generate --android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug

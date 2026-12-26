@@ -108,5 +108,18 @@ document.getElementById('balance').innerText = balance; isPlaying = false;
 }, 1350);
 }
 </script>
-</body>
+<audio id="appSound" src="tts-maker-2026-12-26T14-15-51-548Z.mp3" preload="auto"></audio>
+<script>
+  let soundPlayed = false;
+  document.addEventListener('click', () => {
+    if (!soundPlayed) {
+      const audio = document.getElementById('appSound');
+      if (audio) {
+        audio.play().catch(e => console.log(e));
+        soundPlayed = true;
+      }
+    }
+  });
+</script>
+  </body>
 </html>

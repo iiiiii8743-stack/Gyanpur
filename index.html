@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dragon vs Tiger</title>
+<style>
+body { font-family: sans-serif; background: radial-gradient(circle, #1e3c24 0%, #0d1a10 100%); color: white; text-align: center; margin: 0; padding: 15px; user-select: none; }
+.header { background: rgba(0, 0, 0, 0.5); padding: 12px; border-radius: 12px; margin-bottom: 20px; border: 2px solid #d4af37; }
+.header h2 { margin: 0 0 8px 0; }
+.coins { font-size: 20px; color: #ffd700; font-weight: bold; }
+.arena { display: flex; justify-content: space-around; align-items: center; margin: 25px 0; perspective: 1000px; }
+.dragon-title { color: #ff4d4d; font-weight: bold; margin-bottom: 10px; font-size: 18px; }
+.tiger-title { color: #ffa500; font-weight: bold; margin-bottom: 10px; font-size: 18px; }
+.vs { font-size: 26px; font-weight: bold; color: #ffd700; }
+.card-container { width: 115px; height: 160px; position: relative; }
+.card { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.6s; }
+.card.flipped { transform: rotateY(180deg); }
+.card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 8px 16px rgba(0,0,0,0.6); border: 3px solid #d4af37; box-sizing: border-box; }
+.card-back { background: repeating-linear-gradient(45deg, #8b0000, #8b0000 10px, #a52a2a 10px, #a52a2a 20px); color: #ffd700; font-size: 32px; }
+.card-front { background: white; color: black; transform: rotateY(180deg); font-size: 42px; font-weight: bold; }
+.red-suit { color: #d9381e; }
+.black-suit { color: #111; }
+.controls { margin-top: 20px; }
+.bet-amount { margin-bottom: 15px; }
+.bet-amount button { background: #222; color: white; border: 1px solid #ffd700; padding: 8px 14px; margin: 0 4px; border-radius: 6px; cursor: pointer; font-size: 15px; }
+.bet-amount button.active { background: #ffd700; color: black; font-weight: bold; }
+.play-buttons button { padding: 14px 20px; font-size: 16px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; margin: 5px; color: white; }
+.btn-dragon { background: #d9381e; }
+.btn-tie { background: #2a9d8f; }
+.btn-tiger { background: #e65100; }
+.result { margin-top: 20px; font-size: 20px; font-weight: bold; min-height: 30px; color: #00ffcc; }
+.disclaimer { margin-top: 35px; font-size: 12px; color: #999; }
+</style>
+</head>
+<body>
+<div class="header">
+<h2>🐉 Dragon vs Tiger 🐅</h2>
+<div class="coins">फ्री पॉइंट्स: <span id="balance">1000</span></div>
+</div>
+<div class="arena">
+<div>
+<div class="dragon-title">DRAGON</div>
+<div class="card-container"><div class="card" id="dragon-card-inner"><div class="card-face card-back">🐉</div><div class="card-face card-front" id="dragon-front">?</div></div></div>
+</div>
+<div class="vs">VS</div>
+<div>
+<div class="tiger-title">TIGER</div>
+<div class="card-container"><div class="card" id="tiger-card-inner"><div class="card-face card-back">🐅</div><div class="card-face card-front" id="tiger-front">?</div></div></div>
+</div>
+</div>
+<div class="controls">
+<div class="bet-amount">
+<span>पॉइंट्स चुनें: </span>
+<button onclick="setBet(50, this)" class="active">50</button>
+<button onclick="setBet(100, this)">100</button>
+<button onclick="setBet(200, this)">200</button>
+</div>
+<div class="play-buttons" id="action-btns">
+<button class="btn-dragon" onclick="playGame('dragon')">Dragon (2x)</button>
+<button class="btn-tie" onclick="playGame('tie')">Tie (8x)</button>
+<button class="btn-tiger" onclick="playGame('tiger')">Tiger (2x)</button>
+</div>
+</div>
+<div class="result" id="result-text">अपनी चाल चुनें!</div>
+<div class="disclaimer">नोट: यह केवल मनोरंजन के लिए वर्चुअल पॉइंट्स वाला डेमो गेम है।</div>
+<script>
+let balance = 1000, currentBet = 50, isPlaying = false;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+if (audioCtx.state === 'suspended') audioCtx.resume();
+const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+osc.connect(gain); gain.connect(audioCtx.destination);
+const now = audioCtx.currentTime;
+if (type === 'click') { osc.frequency.setValueAtTime(600, now); gain.gain.setValueAtTime(0.1, now); osc.start(now); osc.stop(now + 0.08); }
+else if (type === 'flip') { osc.type = 'triangle'; osc.frequency.setValueAtTime(250, now); osc.frequency.exponentialRampToValueAtTime(500, now + 0.15); gain.gain.setValueAtTime(0.15, now); osc.start(now); osc.stop(now + 0.15); }
+else if (type === 'win') { osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(659, now + 0.1); osc.frequency.setValueAtTime(784, now + 0.2); gain.gain.setValueAtTime(0.2, now); osc.start(now); osc.stop(now + 0.4); }
+else if (type === 'lose') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.linearRampToValueAtTime(120, now + 0.3); gain.gain.setValueAtTime(0.15, now); osc.start(now); osc.stop(now + 0.3); }
+}
+const cardNames = { 1:'A', 2:'2', 3:'3', 4:'4', 5:'5', 6:'6', 7:'7', 8:'8', 9:'9', 10:'10', 11:'J', 12:'Q', 13:'K' };
+const suits = [{icon:'♠️',color:'black-suit'}, {icon:'♥️',color:'red-suit'}, {icon:'♣️',color:'black-suit'}, {icon:'♦️',color:'red-suit'}];
+function setBet(amount, btn) {
+if (isPlaying) return; playSound('click'); currentBet = amount;
+document.querySelectorAll('.bet-amount button').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+}
+function playGame(choice) {
+if (isPlaying) return;
+if (balance < currentBet) { document.getElementById('result-text').innerText = "पॉइंट्स कम हैं! पेज रीफ्रेश करें।"; return; }
+isPlaying = true; balance -= currentBet;
+document.getElementById('balance').innerText = balance; document.getElementById('result-text').innerText = "कार्ड खुल रहे हैं...";
+const dCard = document.getElementById('dragon-card-inner'), tCard = document.getElementById('tiger-card-inner');
+dCard.classList.remove('flipped'); tCard.classList.remove('flipped');
+let dVal = Math.floor(Math.random()*13)+1, tVal = Math.floor(Math.random()*13)+1;
+let dSuit = suits[Math.floor(Math.random()*4)], tSuit = suits[Math.floor(Math.random()*4)];
+setTimeout(() => {
+const dF = document.getElementById('dragon-front'); dF.className = `card-face card-front ${dSuit.color}`;
+dF.innerHTML = `${cardNames[dVal]}<span style="font-size:26px">${dSuit.icon}</span>`; dCard.classList.add('flipped'); playSound('flip');
+}, 350);
+setTimeout(() => {
+const tF = document.getElementById('tiger-front'); tF.className = `card-face card-front ${tSuit.color}`;
+tF.innerHTML = `${cardNames[tVal]}<span style="font-size:26px">${tSuit.icon}</span>`; tCard.classList.add('flipped'); playSound('flip');
+}, 850);
+setTimeout(() => {
+let win = (dVal > tVal) ? 'dragon' : (tVal > dVal) ? 'tiger' : 'tie';
+if (choice === win) { let amt = (win === 'tie') ? currentBet*8 : currentBet*2; balance += amt; document.getElementById('result-text').innerText = `🎉 आप जीत गए! (+${amt} पॉइंट्स)`; playSound('win'); }
+else { document.getElementById('result-text').innerText = `❌ आप हार गए! (${win.toUpperCase()} जीता)`; playSound('lose'); }
+document.getElementById('balance').innerText = balance; isPlaying = false;
+}, 1350);
+}
+</script>
+</body>
+</html>

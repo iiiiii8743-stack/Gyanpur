@@ -36,7 +36,8 @@ jobs:
           npx cap init "GyanApp" "com.gyan.app" --web-dir www
           npx cap add android
           mkdir -p assets
-          cp image_c547a546.jpg assets/icon-only.png 2>/dev/null || true
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          convert image_c547a546.jpg -resize 1024x1024! assets/icon-only.png
           npx capacitor-assets generate --android
           cd android
           chmod +x gradlew
